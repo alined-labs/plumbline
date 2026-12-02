@@ -7,9 +7,7 @@
 
 **Tenancy-law answers with verified citations, over Dubai, Spain, Colombia and Florida law.** Legal information, not legal advice.
 
-> **Status: early build, in public.** Plumbline is built gate by gate, and this README fills in as each gate passes: the results table, the live demo, the dataset and the harness land with the evidence behind them. Today the repository holds the contracts, the tooling and a stub answer that streams end to end.
-
-Plumbline is a retrieval-augmented generation (RAG) system built evaluation-first. A 180-question golden set over the official statutes exists before the system does; every change passes a CI evaluation gate; and every number this README will publish rebuilds from committed model-output recordings, with no API keys and at no cost.
+Plumbline is a retrieval-augmented generation (RAG) system built evaluation-first. Hybrid retrieval runs inside Postgres over the official statutes; a verifier checks every quote an answer relies on against the retrieved text; and every model call is recorded, so the tests, CI and every published number replay from committed recordings, with no API keys and at no cost. The benchmark it is built against is 180 questions over the same statutes, in two source languages.
 
 ## What it does
 
@@ -17,7 +15,7 @@ Plumbline is a retrieval-augmented generation (RAG) system built evaluation-firs
 - Checks every citation against the retrieved text, and drops the ones it cannot find.
 - Declines when the indexed law does not answer the question, and answers in part when only part of it is covered.
 - Answers for the law in force on a chosen date: editions, effective dates and struck-down provisions are data, not prose.
-- Reads a lease and flags clauses that conflict with the statutes, each finding cited.
+- Reads a lease and flags clauses that conflict with the statutes, each finding cited. The demo runs on ten invented leases; real uploads stay off until redaction has been red-teamed.
 
 ## Architecture
 
@@ -42,7 +40,7 @@ Needs Docker, [uv](https://docs.astral.sh/uv/), Node 22 and [pnpm](https://pnpm.
 make setup        # git hooks, Python and JavaScript dependencies, Chromium for the e2e tests
 make up           # Postgres (ParadeDB) and Redis
 make api          # the API on :8000
-make web          # the front end on :3000: ask anything and the stub answer streams back
+make web          # the front end on :3000: with no key set, a stub answer streams end to end
 make check        # everything the merge queue runs, in replay mode
 ```
 
@@ -56,25 +54,34 @@ make check        # everything the merge queue runs, in replay mode
 | `apps/web/` | The front end (Next.js, statically exported) on the Alined design system |
 | `packages/rag-eval/` | The benchmark harness: golden-set schema, metrics, paired statistics |
 | `packages/ts-client/` | Types generated from the OpenAPI schema, and the stream contract fixture |
-| `packages/mcp-server/` | The corpus over MCP (planned) |
-| `data/` | The corpus manifest, the golden set, synthetic leases |
-| `evals/` | Configurations and results |
+| `packages/mcp-server/` | The corpus over MCP: search the law, read an article, check a clause |
+| `data/` | The corpus manifest, the benchmark questions, ten invented leases with their expected findings |
+| `evals/` | Evaluation configurations, the judge's calibration, results |
 | `cache/` | Recorded model outputs, so evaluations replay at zero cost |
 
-## Gates
+## What is in the repository
 
-| Gate | True when | Status |
+| Part | What it does | Where |
 | --- | --- | --- |
-| 0 | `make up` streams a stub answer, CI is green on `main`, no secret has ever been committed, the self-review protocol is written | in progress |
-| 1 | The corpus is indexed with counts, the reranker decision is recorded with numbers, the baseline results for A0 and A2 are committed | not started |
-| 2 | 180 golden items frozen with a dev/test split, the judge's TPR and TNR at or above 80%, a red CI run on a regression linked | not started |
-| 3 | The demo works on desktop and phone with axe clean, results with confidence intervals on dev, a failure taxonomy with one measured fix | not started |
-| 4 | Red-team report, cross-tenant test, kill switch observed, live URL monitored, a backup restored, the runbook executed | not started |
-| 5 | Every gold item verified, the answer audit and rubric review done, the test set run once and reported beside dev | not started |
+| Ingestion | Fetches nine official sources pinned by sha256, parses them and splits them by article, with editions and effective dates as data | [`docs/ingestion.md`](docs/ingestion.md) |
+| Retrieval | Dense and BM25 search fused with RRF in one SQL statement, filtered by jurisdiction and by the law in force on a date | [ADR-0001](docs/adr/0001-monorepo-and-postgres-only-hybrid-search.md) |
+| Generation | Structured answers that quote the statute; a verifier that drops any citation it cannot find; abstention when the law does not answer | [`docs/architecture.md`](docs/architecture.md) |
+| Judge | A binary judge on faithfulness and correctness, validated against labelled answers before any score of its is used | [`evals/calibration/`](evals/calibration/README.md) |
+| Lease checker | Extracts clauses and checks each against the statutes, scored against expected findings | [`data/leases/`](data/leases/README.md) |
+| Security | Prompt-injection tests on every path that reads untrusted text, redaction, per-tier quotas, spend caps and a kill switch | [`docs/security.md`](docs/security.md) |
+| Harness | `rag-eval`: the benchmark schema, retrieval and answer metrics, paired statistics with confidence intervals | [`packages/rag-eval/`](packages/rag-eval/README.md) |
+| MCP server | The corpus for any MCP client | [`packages/mcp-server/`](packages/mcp-server/README.md) |
+| Operations | Production compose, backups with a restore test, the runbook, the cost model | [`docs/runbook.md`](docs/runbook.md) |
+
+CI runs `make check` on every change: linting, strict typing on both sides, more than 1,200 Python tests at four levels, end-to-end tests with axe on desktop and phone, and a Lighthouse budget.
+
+## What comes next
+
+In order: the frozen `v1` benchmark with a verification record on every item; measured results with confidence intervals, each number linked to the committed file it comes from; a CI gate that fails on a regression; the live demo; then ablations, a failure analysis and a red-team report. Results appear here only once they are measured and reproducible.
 
 ## How it is built
 
-[`AI_USAGE.md`](AI_USAGE.md) says what agents draft and what is verified by hand; [`docs/self-review.md`](docs/self-review.md) is the review protocol; [`AGENTS.md`](AGENTS.md) holds the rules every coding agent follows.
+[`AI_USAGE.md`](AI_USAGE.md) says what agents draft and what I decide and approve; [`docs/self-review.md`](docs/self-review.md) is the review protocol; [`AGENTS.md`](AGENTS.md) holds the rules every coding agent follows.
 
 ## Licence
 
