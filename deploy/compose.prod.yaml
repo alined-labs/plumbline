@@ -55,7 +55,7 @@ x-api: &api
 services:
   db:
     <<: *service
-    image: paradedb/paradedb:v0.26.4-pg18@sha256:4abbafffb4e59e679821c5882faf91c494022bb3242fc73b789e753f43df1361
+    image: paradedb/paradedb:v0.26.8-pg18@sha256:97a698fdf5dbd1748052f60eaf19befb716fe6313c990d91b365715e3d6532d9
     environment:
       POSTGRES_USER: plumbline
       POSTGRES_DB: plumbline
