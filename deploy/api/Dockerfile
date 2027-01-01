@@ -14,7 +14,7 @@
 
 FROM ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 AS uv
 
-FROM python:3.12.15-slim-trixie@sha256:a0f57064cbdcd6285fa45f51237ab0b35ea8ebaed06a1f5973e89e19dfb86704 AS build
+FROM python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS build
 COPY --from=uv /uv /bin/uv
 # Bytecode is compiled here because the runtime filesystem is read-only; files are copied
 # out of the cache mount rather than linked; only the base image's Python is used.
@@ -42,7 +42,7 @@ COPY packages/mcp-server/pyproject.toml packages/mcp-server/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable --package plumbline
 
-FROM python:3.12.15-slim-trixie@sha256:a0f57064cbdcd6285fa45f51237ab0b35ea8ebaed06a1f5973e89e19dfb86704
+FROM python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 LABEL org.opencontainers.image.title="plumbline-api" \
       org.opencontainers.image.source="https://github.com/alined-labs/plumbline" \
       org.opencontainers.image.licenses="Apache-2.0"
